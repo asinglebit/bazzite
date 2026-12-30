@@ -36,7 +36,7 @@ order = [ "default" ]
     # A choice, not a duplicate: the compositor's shadows never reach a bar anyway.
     shadow          = false
     contact_shadow  = false
-    border          = "outline"
+    border          = "outline_variant"
     border_width    = 0.0
     hover_highlight = true
 
@@ -52,21 +52,25 @@ order = [ "default" ]
         "screenshot",
         "color_picker",
         "keyboard_layout",
-        "output_volume",
-        "network",
-        "bluetooth",
-        "notifications",
+        "group:status",
         "clock",
     ]
 
-    # The widgets that do something sit outside the capsule, and anything inserted into it splits the pill.
-    capsule_group     = [ "output_volume", "network", "bluetooth", "notifications" ]
     capsule           = true
-    capsule_fill      = "surface_variant"
+    capsule_fill      = "surface_container"
     capsule_opacity   = 0.35
     capsule_padding   = 6.0
     capsule_radius    = 9.0
     capsule_thickness = 0.76
+
+    # One pill for the glyphs that report something; it takes no style from the bar, so the look is repeated here.
+    [[bar.default.capsule_group]]
+    id      = "status"
+    members = [ "output_volume", "network", "bluetooth", "notifications" ]
+    fill    = "surface_container"
+    opacity = 0.35
+    padding = 6.0
+    radius  = 9.0
 
 # A widget's name is its id and `type` is what it is.
 # Middle-click opens a settings page unless it is bound to something else or to "none".
@@ -74,8 +78,8 @@ order = [ "default" ]
 
 [widget.workspaces]
 type                = "workspaces"
-# Each bar shows only its own screen's ten; show_all_outputs is the one that filters.
-show_all_outputs    = false
+# Empty means each bar shows only its own screen's ten.
+monitors            = []
 focused_output_only = true
 # Dots, not digits: the number is already on the key you pressed.
 # Colours name a palette role, not a hex, so bazzite-grey.json stays the only place one is set.

@@ -64,8 +64,8 @@ settings layer.
   `verify.sh` warns rather than failing, and `swaymsg reload` once it is back repairs it.
 - **A helper that is not executable** fails inside sway's `sh -c` with nothing on screen —
   the key just does nothing. `verify.sh` checks the mode, not just the symlink.
-- **The bar drawing every screen's blocks** means `show_all_outputs` is not `false` in
-  `30-bar.toml`.
+- **The bar drawing every screen's blocks** means `monitors` is not `[]` under
+  `[widget.workspaces]` in `30-bar.toml`.
 
 The sorting rule is written in both the helper and `verify.sh`, so the check is a genuine
 second opinion: it recomputes the block independently and compares.

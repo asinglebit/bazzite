@@ -246,9 +246,9 @@ fi
 
 # Checked in the linked file, so the GUI state override warned about below can still beat it.
 ws_bar="${XDG_CONFIG_HOME:-$HOME/.config}/noctalia/30-bar.toml"
-grep -qE '^show_all_outputs[[:space:]]*=[[:space:]]*false' "$ws_bar" 2>/dev/null \
+grep -qE '^monitors[[:space:]]*=[[:space:]]*\[[[:space:]]*\]' "$ws_bar" 2>/dev/null \
     && ok "bar lists only its own screen's workspaces" \
-    || meh "show_all_outputs is not false in 30-bar.toml -- each bar draws every screen's blocks"
+    || meh "monitors is not [] in 30-bar.toml -- each bar may draw other screens' blocks"
 
 head_ "Desktop services"
 # Only a process check, because polkit cannot be asked which agent is registered.
