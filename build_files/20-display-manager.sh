@@ -39,13 +39,15 @@ grep -qE '^C[[:space:]]+/var/lib/noctalia-greeter/greeter\.toml[[:space:]]' \
 ! grep -qE '^C\+[[:space:]]+/var/lib/noctalia-greeter/greeter\.toml' \
     /usr/lib/tmpfiles.d/bazzite-sway.conf
 
+# A file in /etc/pam.d hides the packaged one in /usr/lib/pam.d, so check whichever one wins.
+greetd_pam=/etc/pam.d/greetd
+[[ -e "${greetd_pam}" ]] || greetd_pam=/usr/lib/pam.d/greetd
+# Without these two lines no password is ever accepted.
+grep -qE '^auth[[:space:]]+(substack|include)[[:space:]]+system-auth' "${greetd_pam}"
+grep -qE '^account[[:space:]]+(substack|include)[[:space:]]+system-auth' "${greetd_pam}"
 # Unlocks the keyring at login instead of prompting again.
-if ! grep -q pam_gnome_keyring /etc/pam.d/greetd; then
-    cat >> /etc/pam.d/greetd <<'PAMEOF'
--auth      optional   pam_gnome_keyring.so
--session   optional   pam_gnome_keyring.so auto_start
-PAMEOF
-fi
+grep -qE '^-?auth[[:space:]]+optional[[:space:]]+pam_gnome_keyring\.so' "${greetd_pam}"
+grep -qE '^-?session[[:space:]]+optional[[:space:]]+pam_gnome_keyring\.so' "${greetd_pam}"
 
 # The base image enables three display managers and lets them race, so do not rely on it.
 # systemctl will not overwrite the existing alias, so remove it before enabling greetd.

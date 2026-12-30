@@ -54,6 +54,25 @@ The usual causes, in order of likelihood:
 
 See [[Login screen]].
 
+## The login screen refuses the right password
+
+Your password is fine. The login screen's rule file is broken, so nothing checks it.
+
+Hold **Shift** at boot and pick the older entry, then read the failed boot:
+
+```bash
+journalctl -b -1 | grep greetd    # "pam_acct_mgmt: AUTH_ERR" means this problem
+```
+
+The rules live in `/usr/lib/pam.d/greetd`, which comes with the greetd package. A file at
+`/etc/pam.d/greetd` hides it completely, even if that file is only two lines long. Fedora 45
+moved the packaged file out of `/etc`, and the build script then made a two-line one there.
+
+`20-display-manager.sh` now stops the build if the file in use does not check passwords,
+and `verify.sh` checks the same thing after boot.
+
+See [[Login screen]].
+
 ## The desktop will not start at all
 
 Hold **Shift** at boot and pick the older entry — `40-branding.sh` labels them

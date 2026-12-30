@@ -64,6 +64,14 @@ head_ "Display manager"
 dm=$(readlink -f /etc/systemd/system/display-manager.service 2>/dev/null)
 [[ "${dm}" == *greetd* ]] && ok "display-manager -> greetd" || no "display-manager -> ${dm:-none}"
 
+# A file in /etc/pam.d hides the packaged one in /usr/lib/pam.d, so check whichever one wins.
+greetd_pam=/etc/pam.d/greetd
+[[ -e "$greetd_pam" ]] || greetd_pam=/usr/lib/pam.d/greetd
+grep -qsE '^auth[[:space:]]+(substack|include)[[:space:]]+system-auth' "$greetd_pam" \
+    && grep -qsE '^account[[:space:]]+(substack|include)[[:space:]]+system-auth' "$greetd_pam" \
+    && ok "login screen checks passwords ($greetd_pam)" \
+    || no "$greetd_pam never checks the password -- every login will be refused"
+
 head_ "Greeter (noctalia-greeter, own compositor)"
 greeter_fail_at_start=$fail
 # Each check below is a blank login screen if it fails.
