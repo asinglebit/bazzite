@@ -92,6 +92,13 @@ others.
 just install-flatpaks    # puts back every pack an installed app's runtime asks for
 ```
 
+`flatpak-codecs-restore.service` does this by itself at every boot. If the pack is still gone
+after a restart, see why:
+
+```bash
+journalctl -b -u flatpak-codecs-restore
+```
+
 Then reopen the player, since it picked its decoders when it started. See [[Applications]].
 
 ## Something is subtly wrong and you cannot name it

@@ -1,0 +1,13 @@
+[Unit]
+Description=Put back flatpak video codecs that a cleanup removed
+Wants=network-online.target
+After=network-online.target bazzite-flatpak-manager.service
+# Gives up after ten tries, so a pack Flathub no longer has shows up as a failed unit.
+StartLimitIntervalSec=1h
+StartLimitBurst=10
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/flatpak-codecs-restore
+Restart=on-failure
+RestartSec=1min

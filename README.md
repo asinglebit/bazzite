@@ -22,8 +22,8 @@ Fedora 44. Sway is the only session offered.
 | --- | --- |
 | `Containerfile` | `FROM ghcr.io/ublue-os/bazzite-nvidia-open:stable`, then one `RUN` of `build_files/build.sh` |
 | `Justfile` | Every command below. `build-image` is the single build path, so CI and a local build produce the same image |
-| `build_files/` | The build, in order: `10` desktop packages + NVIDIA env + fonts + icons, `15` swap sway for swayfx, `17` the greeter, `18` the shell, `20` greetd as DM, `30` remove Plasma, `35` `-devel` headers for an unrelated project, `36` voxtype dictation, `40` branding, `45` patch upstream's broken `bazzite-user-setup`, `50` cosign trust |
-| `system_files/` | Copied verbatim into the image: greetd config, the greeter's wrapper and `greeter.toml`, the systemd units for the shell and voxtype, tmpfiles rules, the gschema override, and the comment-only `/etc/sway/config.d/` files that retire Fedora's drop-ins |
+| `build_files/` | The build, in order: `10` desktop packages + NVIDIA env + fonts + icons, `15` swap sway for swayfx, `17` the greeter, `18` the shell, `20` greetd as DM, `30` remove Plasma, `35` `-devel` headers for an unrelated project, `36` voxtype dictation, `37` the boot job for flatpak video codecs, `40` branding, `45` patch upstream's broken `bazzite-user-setup`, `50` cosign trust |
+| `system_files/` | Copied verbatim into the image: greetd config, the greeter's wrapper and `greeter.toml`, the systemd units for the shell and voxtype, the boot job that puts back flatpak video codecs, tmpfiles rules, the gschema override, and the comment-only `/etc/sway/config.d/` files that retire Fedora's drop-ins |
 | `dotfiles/` | Per-user **desktop** config — outputs, input, appearance, effects, wallpaper, GTK theming, `noctalia/`, `voxtype/`. Symlinked into `~/.config`; never enters the image |
 | `flatpaks.list` | The apps this desktop adds on top of Bazzite's own set, and the defaults it takes back off. `just install-flatpaks` reconciles both; nothing here enters the image |
 | `docs/` | An Obsidian vault: architecture, components, the reasoning behind each choice, and what updates when. Start at `docs/README.md` |
@@ -186,8 +186,9 @@ yourself.
 
 It also puts back the codec pack that gives flatpaks H.264 and HEVC. One copy serves every runtime
 on the same freedesktop base, and flatpak uninstalls it along with any one of them, so a prune such
-as `ujust clean-system` can leave Haruna saying "No video track detected". `verify.sh` fails while
-a pack is missing.
+as `ujust clean-system` can leave Haruna saying "No video track detected". The image also does this
+by itself at every boot, with `flatpak-codecs-restore.service`. `verify.sh` fails while a pack is
+missing.
 
 `flatpak-overrides` lets both browsers read USB drives, which mount under `/run/media`, outside
 their sandbox. Without it a typed path or a dragged-in file is not found, and a double-click hands

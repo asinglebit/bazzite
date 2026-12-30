@@ -333,6 +333,9 @@ for codec_branch in $codec_branches; do
         && ok "flatpak codec pack $codec_branch installed (H.264 and HEVC)" \
         || no "flatpak codec pack $codec_branch MISSING -- its flatpaks cannot play H.264 or HEVC; run 'just install-flatpaks'"
 done
+[[ " $(systemctl show -P OnSuccess bazzite-flatpak-manager.service) " == *" flatpak-codecs-restore.service "* ]] \
+    && ok "codec packs are put back at boot after Bazzite's cleanup" \
+    || meh "codec packs are not put back at boot -- flatpak-codecs-restore.service comes with the next image"
 
 # Downloaded rather than packaged, and a silent fallback to Noto is easy to miss.
 fc-list -q 'Hack Nerd Font Mono' && ok "Hack Nerd Font Mono installed" \

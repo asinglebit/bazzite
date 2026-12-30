@@ -1,0 +1,25 @@
+#!/usr/bin/bash
+# Puts back any H.264/HEVC codec pack that an installed flatpak needs and a cleanup removed.
+set -euo pipefail
+
+branches=$(for runtime in $(flatpak list --system --app --columns=runtime | sort -u); do
+    flatpak info --system --show-metadata "$runtime" | awk '
+        /^\[/ { inside = ($0 == "[Extension org.freedesktop.Platform.codecs-extra]") }
+        inside && sub(/^version *= */, "")'
+done | sort -u)
+
+missing=()
+for branch in $branches; do
+    ref="org.freedesktop.Platform.codecs-extra//$branch"
+    if flatpak info --system "$ref" >/dev/null 2>&1; then
+        echo "ok $ref"
+    else
+        echo "restore $ref"
+        missing+=("$ref")
+    fi
+done
+
+# Unpinned, so a pack still goes once no runtime names it.
+if [[ ${#missing[@]} -gt 0 ]]; then
+    flatpak install --system --noninteractive --no-auto-pin flathub "${missing[@]}"
+fi

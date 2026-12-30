@@ -54,10 +54,14 @@ all the rest, and Haruna answers every H.264 file with "No video track detected"
 `ujust clean-system` prunes, and so does `bazzite-flatpak-manager`, which reruns at boot
 whenever an update changes it.
 
-`just install-flatpaks` reads which pack each installed app's runtime asks for and puts back
-any that is missing, unpinned, so it still goes once nothing needs it. `verify.sh` fails
-while one is missing. A plain `flatpak update` restores it too, as a side effect of
-updating everything else.
+So the image fixes this itself. `flatpak-codecs-restore.service` starts at every boot, right
+after `bazzite-flatpak-manager` finishes. It reads which pack each installed app's runtime
+asks for and puts back any that is missing, unpinned, so it still goes once nothing needs it.
+With no internet it tries again every minute, ten times at most.
+
+After `ujust clean-system` the pack stays gone until the next boot. `just install-flatpaks`
+does the same check right away. `verify.sh` fails while a pack is missing. A plain
+`flatpak update` restores it too, as a side effect of updating everything else.
 
 ## The terminal
 
