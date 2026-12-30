@@ -80,8 +80,11 @@ The cost is that apps are not part of the image's reproducibility, which is what
 ## Reproducible image, manual update
 
 Two knobs that are easy to conflate, kept separate on purpose. CI rebuilds nightly so the
-base never goes stale; the machine updates only when told. Nothing on the machine fetches
-on its own — no timer, no update agent, and noctalia's `auto_update` is `"none"`.
+base never goes stale; the machine updates only when told. The OS never fetches on its
+own — no timer, no update agent, and noctalia's `auto_update` is `"none"`.
+
+Chrome is the exception. A browser needs its security fixes quickly, and updating it cannot
+break the desktop, so `chrome-update.timer` does it once a day.
 
 See [[Cadence]].
 

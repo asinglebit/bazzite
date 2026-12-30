@@ -315,6 +315,9 @@ for app in com.google.Chrome org.mozilla.firefox; do
         && ok "$app can read USB drives (read-only)" \
         || meh "$app cannot see USB drives -- run 'just flatpak-overrides'"
 done
+systemctl --user is-active --quiet chrome-update.timer \
+    && ok "Chrome updates itself once a day" \
+    || meh "Chrome does not update itself -- run 'systemctl --user enable --now chrome-update.timer'"
 # Fires on every exFAT/NTFS plug-in and reads as a broken drive, when it only concerns games.
 systemctl --user is-enabled --quiet ntfs-nag.service \
     && meh "Bazzite's NTFS/exFAT pop-up is enabled -- 40-branding.sh disables it from the next image on" \

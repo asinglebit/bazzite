@@ -1,0 +1,11 @@
+[Unit]
+Description=Update Chrome once a day
+
+[Timer]
+OnCalendar=daily
+# If the PC was off at midnight, run at the next login instead.
+Persistent=true
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target

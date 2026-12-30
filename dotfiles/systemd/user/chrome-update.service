@@ -1,0 +1,11 @@
+[Unit]
+Description=Update Chrome from Flathub
+StartLimitIntervalSec=2h
+StartLimitBurst=4
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/flatpak update --system --noninteractive com.google.Chrome
+# Right after login the network may not be up yet, so try again a bit later.
+Restart=on-failure
+RestartSec=10min

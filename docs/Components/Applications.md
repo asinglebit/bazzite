@@ -23,6 +23,13 @@ Bazzite ships Flathub **filtered** through `/usr/share/ublue-os/flatpak-blocklis
 denies Steam and Lutris because the image already carries them. Those two can never be
 installed from this list.
 
+## Chrome updates
+
+Chrome on Linux cannot update itself; it waits for whatever installed it. Here that is
+Flatpak, so `dotfiles/systemd/user/chrome-update.timer` runs `flatpak update` for Chrome
+once a day, or at the next login if the PC was off. It needs no password. If Chrome is open,
+the new version starts the next time you open it.
+
 ## USB drives
 
 Drives mount under `/run/media/$USER`, outside both browsers' sandboxes, so

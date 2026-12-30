@@ -7,15 +7,17 @@ What moves on its own, what moves when asked, and what never moves by itself.
 | The published image | Nightly, 12:00 UTC | CI cron — rebuilds against current upstream Bazzite |
 | This machine | Never on its own | `just update`, applied at the next reboot |
 | Kernel, mesa, NVIDIA driver | Arrive with the image | Same nightly; there is no separate path |
-| Flatpak apps | Independent of the image | `flatpak update` or topgrade, no reboot |
+| Chrome | Once a day | `chrome-update.timer`, no reboot |
+| Other Flatpak apps | Independent of the image | `flatpak update` or topgrade, no reboot |
 | noctalia plugins | Never | `auto_update = "none"` |
 | voxtype | Never | Bumping the version and checksum pinned in `36-voxtype.sh` |
 | The Whisper model | Never | `voxtype setup --download`, per user, which skips a model already there |
 | `dotfiles/` | Never | `just link-dotfiles`, then `swaymsg reload` |
 
-## Nothing fetches on its own
+## The OS never fetches on its own
 
-There is no timer and no update agent on the machine. `just insurance` disables
+No timer or update agent touches the OS. The one timer here, `chrome-update.timer`, updates
+Chrome only; see [[Applications]]. `just insurance` disables
 `uupd.timer` as part of the one-time setup, and `40-branding.sh` disables uBlue's updater
 in the image, because it would fire nightly against a ref it cannot upgrade.
 

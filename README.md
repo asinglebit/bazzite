@@ -58,7 +58,8 @@ require signatures, which Bazzite's does not.
 
 ### Updating
 
-Nothing fetches on its own — no timer, no update agent. Because the nightly tracks upstream, this
+The OS never updates on its own — no timer, no update agent. (Chrome does, once a day; see
+[Per-user setup](#per-user-setup).) Because the nightly tracks upstream, this
 is also how kernel, mesa and NVIDIA driver updates arrive.
 
 ```bash
@@ -160,6 +161,7 @@ The image carries the desktop and no per-user config.
 just link-dotfiles && swaymsg reload   # this repo's desktop config
 just install-flatpaks                  # the apps on top of Bazzite's own set
 just flatpak-overrides                 # let both browsers read USB drives
+systemctl --user enable --now chrome-update.timer   # update Chrome once a day
 just greeter-avatar                    # bind the login-screen avatar to this account
 voxtype setup --download               # the Whisper model behind $mod+x dictation
 systemctl --user restart voxtype       # start dictation now rather than at the next login
@@ -190,6 +192,9 @@ a pack is missing.
 `flatpak-overrides` lets both browsers read USB drives, which mount under `/run/media`, outside
 their sandbox. Without it a typed path or a dragged-in file is not found, and a double-click hands
 over that one file alone, so the page loses its own styles and images. The access is read-only.
+
+`chrome-update.timer` updates Chrome from Flathub once a day. Chrome on Linux cannot update itself,
+so something else has to. If Chrome is open, the new version starts the next time you open it.
 
 `greeter-avatar` cannot be part of the image: the greeter reads the user's `IconFile` from
 AccountsService, which is per-user state under `/var`. Without it the login screen draws its stock
