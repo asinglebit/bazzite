@@ -1,10 +1,17 @@
 #!/usr/bin/bash
-# Headers needed to compile the Pay Per Paper Tauri debugger.
+# Compilers and headers for building projects on this machine.
 set -euxo pipefail
 
 CTX="${CTX:-/ctx}"
 
-# The base image already ships the runtime halves and the compilers; only these headers are missing.
+# In the image because `just switch` drops anything layered on with rpm-ostree.
+dnf5 install -y \
+    clang \
+    gcc-c++ \
+    lld \
+    llvm
+
+# For the Pay Per Paper Tauri debugger; the base image already ships the runtime halves.
 dnf5 install -y \
     dbus-devel \
     gtk3-devel \

@@ -728,6 +728,11 @@ for p in kf6-kwallet btrfs-assistant bazzite-updater; do
     rpm -q --quiet "$p" && ok "$p installed" || no "$p removed"
 done
 
+head_ "Compilers"
+for p in clang gcc-c++ lld llvm; do
+    rpm -q --quiet "$p" && ok "$p installed" || no "$p MISSING -- 35-devel-install.sh should have put it in the image"
+done
+
 head_ "Sessions offered"
 # This directory is the login screen's entire session list, and nothing else is read.
 ls /usr/share/wayland-sessions/

@@ -24,7 +24,7 @@ are commented as such in the file:
 | `18-noctalia-shell` | Wire the shell to the session | **After 17** so it can compare palettes; **before 20** which picks the session |
 | `20-display-manager` | greetd as the display manager | **Before 30**, so the image never points `display-manager.service` at a package that is gone |
 | `30-kde-remove` | Remove Plasma and KDE apps | |
-| `35-devel-install` | `-devel` headers for an unrelated project | |
+| `35-devel-install` | Compilers, and `-devel` headers for an unrelated project | |
 | `36-voxtype` | The dictation daemon, pinned by checksum, and its unit | |
 | `40-branding` | os-release, image-info, GRUB label, disable uupd and the NTFS/exFAT pop-up | |
 | `45-bazzite-user-setup` | Patch upstream's broken login script | **After 40**, which must leave `base-image-name` as `kinoite` |

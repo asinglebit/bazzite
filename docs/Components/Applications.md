@@ -102,9 +102,15 @@ Lost with Plasma, and not replaced: Sunshine virtual monitors and KWin screencas
 `kscreen-doctor` custom resolutions, and `bazzite-powersave`'s qdbus path — `tuned-ppd`
 still works.
 
+## Compilers
+
+`build_files/35-devel-install.sh` puts `clang`, `lld`, `llvm` and `gcc-c++` in the image.
+They used to be layered on with `rpm-ostree install`, but `just switch` drops layered
+packages without asking, so they would be gone after the next restart.
+
 ## An unrelated tenant
 
-`build_files/35-devel-install.sh` installs a handful of `-devel` headers (`gtk3`,
+The same script also installs a handful of `-devel` headers (`gtk3`,
 `webkit2gtk4.1`, `libsoup3`, `dbus`, `libappindicator-gtk3`, `libX11`) for building a
 Tauri app that has nothing to do with this desktop. It is called out here so nobody
 mistakes it for a desktop dependency and spends time working out what needs WebKit.
