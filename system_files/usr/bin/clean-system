@@ -1,0 +1,277 @@
+#!/usr/bin/bash
+# Cleans caches, trash, temporary files and recent lists, and asks before it deletes anything.
+set -uo pipefail
+shopt -s nullglob
+
+TEMP_DAYS="${TEMP_DAYS:-2}"
+DUMP_DAYS="${DUMP_DAYS:-3}"
+LOG_DAYS="${LOG_DAYS:-7}"
+SHOT_DAYS="${SHOT_DAYS:-30}"
+
+SHARE="$HOME/.local/share"
+STATE="$HOME/.local/state"
+CACHE="$HOME/.cache"
+CONFIG="$HOME/.config"
+APPS="$HOME/.var/app"
+CHROME="$APPS/com.google.Chrome"
+FIREFOX="$APPS/org.mozilla.firefox"
+TEMP="${TMPDIR:-/tmp}"
+DUMPS=/var/lib/systemd/coredump
+CODECS=/usr/libexec/flatpak-codecs-restore
+
+# The app launcher starts this without the shell setup that finds mise.
+PATH="$PATH:/home/linuxbrew/.linuxbrew/bin"
+
+NORMAL=(recent clipboard terminal browsers trash temp screenshots system flatpak)
+EXTRA=(downloads tools)
+
+declare -A TITLE=(
+  [recent]="Recent files, viewer history and previews"
+  [clipboard]="Copied items and notifications"
+  [terminal]="Typed terminal commands"
+  [browsers]="Chrome and Firefox history and cache (logins, passwords, bookmarks stay)"
+  [trash]="Trash (not the trash on other drives)"
+  [temp]="Your temporary files, unused for $TEMP_DAYS days"
+  [screenshots]="Screenshots older than $SHOT_DAYS days"
+  [system]="Crash dumps older than $DUMP_DAYS days, logs older than $LOG_DAYS days (password)"
+  [flatpak]="Flatpak parts that no app needs"
+  [downloads]="Download caches of coding tools (they download again when needed)"
+  [tools]="Old tool versions that no project asks for (mise)"
+)
+
+usage() {
+  cat <<'EOF'
+clean-system            ask about each group, then ask once more before deleting
+clean-system --list     only show what is there, delete nothing
+clean-system --yes      pick every group, and only ask once before deleting
+clean-system --all      also offer download caches and old tool versions
+clean-system --wait     keep the window open at the end
+clean-system GROUP...   only these groups
+
+Groups: recent clipboard terminal browsers trash temp screenshots system flatpak
+Extra:  downloads tools
+EOF
+}
+
+has() { command -v "$1" >/dev/null 2>&1; }
+
+is_open() { has flatpak && flatpak ps --columns=application 2>/dev/null | grep -x "$1" >/dev/null; }
+
+old_temp() {
+  local in_use entry
+  in_use=$(lsof -w -u "$(id -un)" -Fn 2>/dev/null | sed -n "s|^n\($TEMP/[^/]*\).*|\1|p" | sort -u)
+  # Blender keeps unsaved work in .blend files here.
+  find "$TEMP" -mindepth 1 -maxdepth 1 -user "$(id -un)" \( -type f -o -type d \) \
+    -not -name '.*' -not -name '*.blend' -not -name 'claude-*' -not -name 'codex-*' \
+    -not -name 'opencode*' -not -name 'tmux-*' -print0 |
+    while IFS= read -r -d '' entry; do
+      grep -qxF -- "$entry" <<<"$in_use" && continue
+      [ -n "$(find "$entry" -cmin "-$((TEMP_DAYS * 1440))" -print -quit 2>/dev/null)" ] && continue
+      printf '%s\0' "$entry"
+    done
+}
+
+chrome_traces() {
+  local profile name
+  for profile in "$CHROME"/config/google-chrome/{Default,Profile\ *,Guest\ Profile}; do
+    for name in History "Top Sites" Shortcuts "Network Action Predictor" Favicons; do
+      printf '%s\0' "$profile/$name" "$profile/$name-journal"
+    done
+    for name in "Visited Links" DownloadMetadata Sessions Sessions_Encrypted GPUCache \
+      DawnGraphiteCache DawnWebGPUCache "Service Worker/CacheStorage"; do
+      printf '%s\0' "$profile/$name"
+    done
+  done
+}
+
+paths() {
+  local list=()
+  case $1 in
+    recent)
+      list=("$SHARE"/recently-used.xbel "$APPS"/*/data/recently-used.xbel
+        "$APPS"/org.kde.haruna/data/haruna/{haruna.db,playlist.json,playlists/Default.m3u8}
+        "$APPS"/org.kde.okular/data/okular/docdata/*.xml
+        "$APPS"/org.kde.gwenview/data/gwenview/recentfolders/*
+        "$STATE"/nvim/shada/* "$STATE"/nvim/netrw/.netrwhist "$SHARE"/nvim/telescope_history
+        "$CONFIG"/blender/*/config/recent-files.txt "$CONFIG"/godot/recent_dirs
+        "$SHARE"/gvfs-metadata/* "$CACHE"/thumbnails/*) ;;
+    clipboard) list=("$STATE"/noctalia/clipboard "$STATE"/noctalia/notification_history*) ;;
+    terminal) list=("$HOME"/.bash_history "$HOME"/.viminfo "$HOME"/.lesshst "$HOME"/.python_history) ;;
+    browsers)
+      chrome_traces
+      list=("$CHROME"/cache/* "$FIREFOX"/cache/*) ;;
+    trash) list=("$SHARE"/Trash/{files,info,expunged}) ;;
+    temp) old_temp ;;
+    screenshots) find "$HOME"/Pictures -maxdepth 1 -type f -name 'screenshot_*.png' -mtime "+$SHOT_DAYS" -print0 2>/dev/null ;;
+    system) find "$DUMPS" -type f -mtime "+$DUMP_DAYS" -print0 2>/dev/null ;;
+    downloads)
+      list=("$CACHE"/{uv,pip,mise,Homebrew,cargo-xwin,libdnf5,io.github.kolunmi.Bazaar,typescript,debuginfod_client}
+        "$HOME"/.npm/_cacache) ;;
+  esac
+  [ ${#list[@]} -gt 0 ] && printf '%s\0' "${list[@]}"
+  return 0
+}
+
+bytes() {
+  paths "$1" | xargs -0r du -scB1 -- 2>/dev/null | awk '$2 == "total" { sum += $1 } END { print sum + 0 }'
+}
+
+human() { numfmt --to=iec --suffix=B "$1"; }
+
+delete_paths() { paths "$1" | xargs -0r rm -rf --; }
+
+clear_firefox_history() {
+  python3 -I - "$1" <<'EOF'
+import os, sqlite3, sys
+
+profile = sys.argv[1]
+db = sqlite3.connect(os.path.join(profile, "places.sqlite"))
+tables = {row[0] for row in db.execute("select name from sqlite_master where type='table'")}
+bookmarked = "select fk from moz_bookmarks where fk is not null"
+if "moz_keywords" in tables:
+    bookmarked += " union select place_id from moz_keywords where place_id is not null"
+with db:
+    for table in ("moz_historyvisits", "moz_historyvisits_extra", "moz_inputhistory",
+                  "moz_places_metadata", "moz_places_metadata_search_queries"):
+        if table in tables:
+            db.execute(f"delete from {table}")
+    if "moz_annos" in tables:
+        db.execute(f"delete from moz_annos where place_id not in ({bookmarked})")
+    db.execute(f"delete from moz_places where id not in ({bookmarked})")
+    db.execute("update moz_places set visit_count = 0, last_visit_date = null")
+    if "moz_origins" in tables:
+        db.execute("delete from moz_origins where id not in "
+                   "(select origin_id from moz_places where origin_id is not null)")
+db.execute("vacuum")
+db.close()
+
+forms = os.path.join(profile, "formhistory.sqlite")
+if os.path.exists(forms):
+    db = sqlite3.connect(forms)
+    with db:
+        db.execute("delete from moz_formhistory")
+    db.execute("vacuum")
+    db.close()
+EOF
+}
+
+clean() {
+  local file profile app
+  case $1 in
+    recent)
+      for app in org.kde.haruna org.kde.okular org.kde.gwenview; do
+        is_open "$app" && { echo "   Skipped: close $app first."; return; }
+      done
+      delete_paths recent
+      file="$APPS"/org.kde.haruna/config/haruna/haruna.conf
+      [ -e "$file" ] && sed -i '/^LastPlayedFile=/d' "$file"
+      file="$APPS"/org.kde.okular/config/okularrc
+      [ -e "$file" ] && sed -i '/^\[Recent Files\]/,/^$/d' "$file"
+      for file in "$CONFIG"/blender/*/config/bookmarks.txt; do sed -i '/^\[Recent\]/q' "$file"; done
+      [ -e "$CONFIG"/guitar/recent.json ] && echo '[]' >"$CONFIG"/guitar/recent.json ;;
+    clipboard)
+      # Noctalia keeps both lists in memory, so it has to clear them itself.
+      if has noctalia && noctalia msg clipboard-clear >/dev/null 2>&1; then
+        noctalia msg notification-clear-history >/dev/null
+      else
+        echo "   Skipped: Noctalia is not running."
+      fi ;;
+    terminal)
+      delete_paths terminal
+      echo "   Open terminals may write their commands back when you close them." ;;
+    browsers)
+      for app in com.google.Chrome org.mozilla.firefox; do
+        is_open "$app" && { echo "   Skipped: close $app first."; return; }
+      done
+      delete_paths browsers
+      for file in "$FIREFOX"/config/mozilla/firefox/*/places.sqlite; do
+        profile=${file%/*}
+        if clear_firefox_history "$profile"; then
+          rm -rf -- "$profile"/sessionstore.jsonlz4 "$profile"/sessionstore-backups/* "$profile"/favicons.sqlite*
+        else
+          echo "   Firefox history was not cleared, see the error above."
+        fi
+      done ;;
+    trash)
+      find "$SHARE"/Trash -mindepth 2 -maxdepth 2 -exec rm -rf -- {} + 2>/dev/null
+      rm -f -- "$SHARE"/Trash/directorysizes ;;
+    system)
+      sudo find "$DUMPS" -type f -mtime "+$DUMP_DAYS" -delete
+      sudo journalctl --quiet --vacuum-time="${LOG_DAYS}d" ;;
+    flatpak)
+      has flatpak || return
+      flatpak uninstall --unused -y
+      # Flatpak also removes video codecs that other apps still need.
+      [ -x "$CODECS" ] && "$CODECS" ;;
+    tools) if has mise; then mise prune --yes; else echo "   Skipped: mise is not installed."; fi ;;
+    *) delete_paths "$1" ;;
+  esac
+}
+
+details() {
+  case $1 in
+    trash) find "$SHARE"/Trash/files -mindepth 1 -maxdepth 1 -printf '     %f\n' 2>/dev/null | head -15 ;;
+    temp) old_temp | xargs -0rn1 basename | sed 's/^/     /' | head -15 ;;
+    screenshots) echo "     $(paths screenshots | tr -cd '\0' | wc -c) found" ;;
+    system) journalctl --disk-usage 2>/dev/null | sed 's/^/     /' ;;
+  esac
+}
+
+confirm() {
+  local answer
+  read -rp "$1 [y/N] " answer && [[ $answer == [yY]* ]]
+}
+
+mode=ask
+extra=no
+chosen=()
+for arg in "$@"; do
+  case $arg in
+    -h | --help) usage; exit 0 ;;
+    -l | --list) mode=list ;;
+    -y | --yes) mode=yes ;;
+    -a | --all) extra=yes ;;
+    -w | --wait) trap 'read -rp "Press Enter to close. " _' EXIT ;;
+    *)
+      [ -n "${TITLE[$arg]:-}" ] || { echo "I do not know \"$arg\"." >&2; usage >&2; exit 2; }
+      chosen+=("$arg") ;;
+  esac
+done
+if [ ${#chosen[@]} -eq 0 ]; then
+  chosen=("${NORMAL[@]}")
+  { [ $extra = yes ] || [ $mode = list ]; } && chosen+=("${EXTRA[@]}")
+fi
+
+picked=()
+total=0
+for group in "${chosen[@]}"; do
+  before=$(bytes "$group")
+  case $group in
+    flatpak | tools) size="size not known" ;;
+    system) size=$(human "$before") ;;
+    *) if [ "$before" -eq 0 ]; then size="nothing to clean"; else size=$(human "$before"); fi ;;
+  esac
+  printf '\n%-12s %s: %s\n' "$group" "${TITLE[$group]}" "$size"
+  [ "$size" = "nothing to clean" ] && continue
+  details "$group"
+  [ $mode = list ] && continue
+  [ $mode = yes ] || confirm "   Clean this?" || continue
+  picked+=("$group")
+  total=$((total + before))
+done
+[ $mode = list ] && exit 0
+
+echo
+[ ${#picked[@]} -gt 0 ] || { echo "Nothing was picked, so nothing was deleted."; exit 0; }
+echo "You picked: ${picked[*]} (about $(human "$total"))"
+confirm "Are you sure? This cannot be undone." || { echo "Nothing was deleted."; exit 0; }
+
+freed=0
+for group in "${picked[@]}"; do
+  echo "Cleaning $group"
+  before=$(bytes "$group")
+  clean "$group"
+  after=$(bytes "$group")
+  [ "$before" -gt "$after" ] && freed=$((freed + before - after))
+done
+printf '\nDone. About %s deleted, not counting logs, Flatpak and mise.\n' "$(human "$freed")"

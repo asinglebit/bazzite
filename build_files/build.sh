@@ -22,6 +22,7 @@ export CTX
 "${CTX}/build_files/35-devel-install.sh"
 "${CTX}/build_files/36-voxtype.sh"
 "${CTX}/build_files/37-flatpak-codecs.sh"
+"${CTX}/build_files/38-clean-system.sh"
 "${CTX}/build_files/40-branding.sh"
 
 # After 40, because it depends on branding leaving base-image-name as "kinoite".

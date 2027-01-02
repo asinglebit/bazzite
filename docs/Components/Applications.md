@@ -63,6 +63,37 @@ After `ujust clean-system` the pack stays gone until the next boot. `just instal
 does the same check right away. `verify.sh` fails while a pack is missing. A plain
 `flatpak update` restores it too, as a side effect of updating everything else.
 
+## Cleaning up
+
+`system_files/usr/bin/clean-system` clears what piles up with use. It asks about each group,
+then shows what was picked and asks "Are you sure?" once more. No option skips that last
+question. "Clean System" in the launcher runs the same command in a terminal.
+
+It is not `ujust clean-system`, which is Bazzite's own recipe and only prunes podman,
+flatpak and the package caches.
+
+| Group | Cleans |
+| --- | --- |
+| `recent` | Recent files, the history of Haruna, Okular and Gwenview, thumbnails |
+| `clipboard` | noctalia's copied items and notifications |
+| `terminal` | Typed commands |
+| `browsers` | Chrome and Firefox history, tabs and cache |
+| `trash` | The trash in the home folder |
+| `temp` | Own files in `/tmp` that nothing uses and nothing changed for 2 days |
+| `screenshots` | Screenshots older than 30 days, directly in `~/Pictures` |
+| `system` | Crash dumps older than 3 days and logs older than 7, with a password |
+| `flatpak` | Runtimes that no app needs |
+| `downloads`, `tools` | Download caches and old mise versions, only with `--all` |
+
+It leaves alone: other drives, projects, games and their saves, browser logins and
+bookmarks, `.blend` files in `/tmp`, and the NVIDIA shader cache, without which games
+stutter at first. A group is skipped while its app is open.
+
+After pruning flatpaks it runs `flatpak-codecs-restore`, so Haruna keeps its
+[[#Video codecs|video codecs]].
+
+The numbers of days are settings at the top of the script.
+
 ## The terminal
 
 **ghostty**, from Terra, in its own dnf transaction so Terra cannot quietly satisfy

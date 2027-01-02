@@ -52,6 +52,7 @@ the restart the first time.
 | `just update` | Stage the newest published image; applies at the next reboot. |
 | `just status` | `bootc`, `rpm-ostree` and `ostree` status together. |
 | `just install-flatpaks` | Reconcile apps against `flatpaks.list`, and their codec packs. |
+| `clean-system` | Clean caches, trash and recent lists. Asks first; see [[Applications]]. |
 | `./verify.sh` | Post-boot checks against the running session. |
 
 See [[Cadence]] for what each of those actually moves.

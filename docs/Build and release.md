@@ -26,6 +26,7 @@ are commented as such in the file:
 | `30-kde-remove` | Remove Plasma and KDE apps | |
 | `35-devel-install` | Compilers, and `-devel` headers for an unrelated project | |
 | `36-voxtype` | The dictation daemon, pinned by checksum, and its unit | |
+| `38-clean-system` | The `clean-system` command and its launcher entry | |
 | `40-branding` | os-release, image-info, GRUB label, disable uupd and the NTFS/exFAT pop-up | |
 | `45-bazzite-user-setup` | Patch upstream's broken login script | **After 40**, which must leave `base-image-name` as `kinoite` |
 | `50-signing` | cosign trust files | |

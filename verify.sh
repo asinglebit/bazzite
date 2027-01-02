@@ -356,6 +356,10 @@ grep -q '^set \$term ghostty$' /etc/sway/config \
 infocmp xterm-ghostty >/dev/null 2>&1 && ok "xterm-ghostty terminfo present" \
     || no "xterm-ghostty terminfo MISSING -- ssh and curses apps will misbehave"
 
+[[ -x /usr/bin/clean-system && -f /usr/share/applications/clean-system.desktop ]] \
+    && ok "clean-system and its launcher entry installed" \
+    || meh "clean-system is not in this image -- it comes with the next one"
+
 head_ "Shell (noctalia)"
 # One process is the whole desktop, and when it dies nothing says so.
 noctalia_fail_at_start=$fail

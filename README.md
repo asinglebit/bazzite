@@ -22,8 +22,8 @@ Fedora 44. Sway is the only session offered.
 | --- | --- |
 | `Containerfile` | `FROM ghcr.io/ublue-os/bazzite-nvidia-open:stable`, then one `RUN` of `build_files/build.sh` |
 | `Justfile` | Every command below. `build-image` is the single build path, so CI and a local build produce the same image |
-| `build_files/` | The build, in order: `10` desktop packages + NVIDIA env + fonts + icons, `15` swap sway for swayfx, `17` the greeter, `18` the shell, `20` greetd as DM, `30` remove Plasma, `35` compilers, and `-devel` headers for an unrelated project, `36` voxtype dictation, `37` the boot job for flatpak video codecs, `40` branding, `45` patch upstream's broken `bazzite-user-setup`, `50` cosign trust |
-| `system_files/` | Copied verbatim into the image: greetd config, the greeter's wrapper and `greeter.toml`, the systemd units for the shell and voxtype, the boot job that puts back flatpak video codecs, tmpfiles rules, the gschema override, and the comment-only `/etc/sway/config.d/` files that retire Fedora's drop-ins |
+| `build_files/` | The build, in order: `10` desktop packages + NVIDIA env + fonts + icons, `15` swap sway for swayfx, `17` the greeter, `18` the shell, `20` greetd as DM, `30` remove Plasma, `35` compilers, and `-devel` headers for an unrelated project, `36` voxtype dictation, `37` the boot job for flatpak video codecs, `38` the clean-up command, `40` branding, `45` patch upstream's broken `bazzite-user-setup`, `50` cosign trust |
+| `system_files/` | Copied verbatim into the image: greetd config, the greeter's wrapper and `greeter.toml`, the systemd units for the shell and voxtype, the boot job that puts back flatpak video codecs, `clean-system` and its launcher entry, tmpfiles rules, the gschema override, and the comment-only `/etc/sway/config.d/` files that retire Fedora's drop-ins |
 | `dotfiles/` | Per-user **desktop** config — outputs, input, appearance, effects, wallpaper, GTK theming, `noctalia/`, `voxtype/`. Symlinked into `~/.config`; never enters the image |
 | `flatpaks.list` | The apps this desktop adds on top of Bazzite's own set, and the defaults it takes back off. `just install-flatpaks` reconciles both; nothing here enters the image |
 | `docs/` | An Obsidian vault: architecture, components, the reasoning behind each choice, and what updates when. Start at `docs/README.md` |
@@ -205,6 +205,19 @@ line-art person. Re-run after a reinstall; `verify.sh` reports whether it has be
 it is already there. Press `$mod+x`, speak, press it again, and the text is typed into the focused
 window. The service waits for the config `link-dotfiles` provides, which is why the first time
 needs the restart; after that it starts with the session. See `docs/Components/Dictation.md`.
+
+## Cleaning up
+
+```bash
+clean-system             # asks about each group, then asks once more before deleting
+clean-system --list      # only shows what is there
+clean-system --help      # all options and groups
+```
+
+It is part of the image, and "Clean System" in the launcher starts it in a terminal. It cleans
+recent lists, the clipboard, typed commands, browser history and cache, the trash, old temporary
+files, screenshots older than 30 days, old crash dumps and logs, and unused flatpak parts. What it
+leaves alone is in `docs/Components/Applications.md`.
 
 ## Checking and recovering
 

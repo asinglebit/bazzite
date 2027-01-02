@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Clean System
+GenericName=System Cleaner
+Comment=Clean caches, trash, temporary files and recent lists
+Exec=xdg-terminal-exec clean-system --wait
+Icon=user-trash
+Terminal=false
+Categories=System;
+Keywords=clean;trash;cache;history;temp;
